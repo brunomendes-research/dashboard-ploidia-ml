@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dashboard de predição de sucesso gestacional por deep learning.">
+  <title>Predição de Sucesso Gestacional</title>
+  <style>
+    :root {
+      --bg:#070b14; --bg2:#0b1220; --card:#101826; --border:#1f2a3a;
+      --text:#f1f5f9; --dim:#94a3b8; --cyan:#22d3ee; --blue:#3b82f6;
+      --purple:#8b5cf6; --green:#22c55e; --yellow:#f59e0b; --teal:#2dd4bf;
+    }
+    * { box-sizing:border-box }
+    html { scroll-behavior:smooth }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:Inter, "Segoe UI", Arial, sans-serif }
+    body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:-2; background:radial-gradient(ellipse 1200px 600px at 12% -10%,rgba(34,211,238,.07),transparent 60%),radial-gradient(ellipse 900px 500px at 100% 0%,rgba(139,92,246,.06),transparent 55%),var(--bg) }
+    body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:-1; background-image:linear-gradient(rgba(148,163,184,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.035) 1px,transparent 1px); background-size:44px 44px; mask-image:radial-gradient(ellipse 100% 55% at 50% 0%,#000,transparent 85%) }
+    .nav { position:sticky; top:0; z-index:20; backdrop-filter:blur(10px); background:rgba(7,11,20,.84); border-bottom:1px solid var(--border) }
+    .nav-inner { max-width:1400px; margin:auto; padding:0 20px; display:flex; align-items:center; gap:4px; overflow-x:auto; scrollbar-width:none }
+    .brand { display:flex; align-items:center; gap:8px; padding:11px 14px 11px 0; margin-right:6px; border-right:1px solid var(--border); white-space:nowrap; font-size:12.5px; font-weight:700; letter-spacing:.04em }
+    .brand-mark { width:20px; height:20px; border:1px solid rgba(34,211,238,.55); border-radius:50%; position:relative }
+    .brand-mark::before { content:""; position:absolute; inset:5px; border:1px dashed var(--purple); border-radius:50% }
+    .brand-mark::after { content:""; position:absolute; width:4px; height:4px; border-radius:50%; background:var(--cyan); left:7px; top:7px }
+    .nav a { color:var(--dim); text-decoration:none; white-space:nowrap; font-size:12.5px; font-weight:500; padding:8px 12px; border-radius:8px; transition:.2s }
+    .nav a:hover { color:var(--text); background:rgba(255,255,255,.04) }
+    .wrap { max-width:1400px; margin:auto; padding:0 20px 100px }
+    .hero { position:relative; padding:48px 0 40px; border-bottom:1px solid var(--border); overflow:hidden; display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap }
+    .hero-copy { max-width:700px; position:relative; z-index:2 }
+    .eyebrow { color:var(--cyan); text-transform:uppercase; letter-spacing:.12em; font-size:11px; font-weight:700; margin-bottom:8px }
+    h1 { font-size:clamp(28px,4vw,42px); line-height:1.08; letter-spacing:-.025em; margin:0; font-weight:800 }
+    .hero p { color:var(--dim); font-size:15.5px; line-height:1.5; margin:14px 0 0 }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px }
+    .chip,.pill { display:inline-flex; align-items:center; gap:7px; border-radius:999px; white-space:nowrap }
+    .chip { color:var(--dim); border:1px solid var(--border); background:rgba(255,255,255,.02); font-size:11.5px; padding:6px 12px }
+    .dot { width:7px; height:7px; border-radius:50%; background:currentColor }
+    .status { position:relative; z-index:2; text-align:right }
+    .status-label { color:var(--dim); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; margin-bottom:8px }
+    .status .pill { color:var(--green); border:1px solid rgba(34,197,94,.25); background:rgba(34,197,94,.07); padding:8px 16px; font-size:13px; font-weight:600 }
+    .motif { position:absolute; width:380px; height:380px; right:-30px; top:-60px; opacity:.85; border-radius:50%; background:radial-gradient(circle,rgba(34,211,238,.15),transparent 62%); border:1px solid rgba(31,42,58,.65) }
+    .motif::before,.motif::after { content:""; position:absolute; border-radius:50%; inset:66px; border:1px dashed rgba(139,92,246,.45) }
+    .motif::after { inset:116px; border-style:solid; border-color:rgba(34,211,238,.5) }
+    section { margin-top:56px; scroll-margin-top:90px }
+    #kpis { margin-top:44px }
+    .section-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:22px }
+    .section-head h2 { font-size:22px; margin:0; letter-spacing:-.01em }
+    .section-head p,.card-head p { color:var(--dim); font-size:13.5px; margin:6px 0 0; line-height:1.5; max-width:720px }
+    .tag { border:1px solid color-mix(in srgb,var(--tag) 25%,transparent); background:color-mix(in srgb,var(--tag) 9%,transparent); color:var(--tag); padding:6px 14px; border-radius:999px; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap }
+    .grid { display:grid; gap:20px }
+    .grid-4 { grid-template-columns:repeat(4,minmax(0,1fr)) }
+    .grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .card { background:linear-gradient(180deg,rgba(255,255,255,.015),transparent 40%),var(--card); border:1px solid var(--border); border-radius:18px; position:relative; transition:border-color .25s,transform .25s,box-shadow .25s }
+    .card:hover { border-color:rgba(34,211,238,.32); transform:translateY(-2px); box-shadow:0 14px 34px -10px rgba(34,211,238,.14) }
+    .kpi { padding:22px }
+    .kpi-label { color:var(--dim); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.08em }
+    .kpi-value { font-size:38px; font-weight:700; margin-top:12px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:var(--accent) }
+    .kpi-desc { color:var(--dim); font-size:13px; line-height:1.4; margin-top:8px }
+    .badge { display:inline-block; margin-top:14px; padding:4px 10px; border-radius:999px; border:1px solid color-mix(in srgb,var(--accent) 25%,transparent); background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase }
+    .chart-card { padding:26px }
+    .card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:18px }
+    .card-head h3 { font-size:18px; margin:0; font-weight:600 }
+    .legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
+    .legend button { appearance:none; display:flex; align-items:center; gap:7px; color:var(--text); background:color-mix(in srgb,var(--color) 8%,transparent); border:1px solid color-mix(in srgb,var(--color) 35%,var(--border)); border-radius:999px; padding:6px 12px; font:500 12px inherit; cursor:pointer }
+    .legend button.off { color:var(--dim); background:transparent; border-color:var(--border) }
+    .legend button.off .dot { opacity:.3 }
+    .chart { width:100%; min-height:320px; overflow:hidden }
+    .chart svg { display:block; width:100%; height:auto; overflow:visible }
+    .axis { fill:var(--dim); font-size:12px }
+    .gridline { stroke:var(--border); stroke-dasharray:3 3 }
+    .note { display:flex; gap:8px; color:var(--dim); font-size:11.5px; line-height:1.5; margin:16px 0 0; padding-top:12px; border-top:1px solid var(--border) }
+    .modality { padding:20px; border-top:2px solid var(--accent) }
+    .modality .code { color:var(--accent); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em }
+    .modality .label { color:var(--dim); font-size:12.5px; margin-top:2px }
+    .modality .arch { margin-top:14px; font-size:15px; font-weight:600 }
+    .modality .value { color:var(--accent); margin-top:4px; font-size:26px; font-weight:700; font-variant-numeric:tabular-nums }
+    .callouts { margin-top:18px }
+    .callout { padding:14px 16px; border:1px solid color-mix(in srgb,var(--accent) 20%,transparent); background:color-mix(in srgb,var(--accent) 6%,transparent); border-radius:12px; font-size:13.5px; line-height:1.55 }
+    .callout::before { content:"●"; color:var(--accent); margin-right:9px }
+    .compare-row { margin-bottom:22px }
+    .compare-label { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:8px }
+    .compare-label strong { font-size:14px }
+    .compare-label small { display:block; color:var(--dim); font-size:12px; margin-top:3px }
+    .compare-value { color:var(--accent); font-size:26px; font-weight:700 }
+    .track { height:10px; border-radius:999px; border:1px solid var(--border); background:var(--bg2); overflow:hidden }
+    .fill { height:100%; border-radius:999px; background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 55%,transparent),var(--accent)) }
+    .stability { display:grid; grid-template-columns:2fr 1fr; gap:24px }
+    .stats { padding:20px; display:flex; flex-direction:column; justify-content:center; gap:14px }
+    .stats small { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.06em }
+    .stats .big { color:var(--teal); font-size:28px; font-weight:700 }
+    .stats-pair { display:flex; gap:24px }
+    .stats-pair span { display:block; font-size:16px; font-weight:600; margin-top:3px }
+    .stats p { margin:0; color:var(--dim); font-size:12.5px; line-height:1.5; border-top:1px solid var(--border); padding-top:12px }
+    .insight { padding:18px; border-left:2px solid var(--accent); font-size:13.5px; line-height:1.55 }
+    .timeline { padding:28px 28px 8px }
+    .step { display:grid; grid-template-columns:14px 1fr; gap:18px; min-height:72px }
+    .step-marker { position:relative; width:14px; height:14px; border:2px solid var(--border); border-radius:50% }
+    .step:first-child .step-marker { background:var(--cyan); border-color:var(--cyan) }
+    .step:not(:last-child) .step-marker::after { content:""; position:absolute; width:1px; height:58px; background:var(--border); left:5px; top:16px }
+    .step strong { display:block; font-size:15px }
+    .step span { display:block; color:var(--dim); font-size:13px; margin-top:4px }
+    footer { margin-top:64px; padding-top:24px; border-top:1px solid var(--border); color:var(--dim); font-size:12.5px; line-height:1.7 }
+    footer small { display:block; opacity:.7 }
+    .tooltip { position:fixed; z-index:50; display:none; pointer-events:none; max-width:260px; padding:9px 12px; border:1px solid var(--border); border-radius:9px; background:rgba(16,24,38,.97); box-shadow:0 8px 28px rgba(0,0,0,.55); color:var(--text); font-size:12px }
+    .fade { animation:fade .65s cubic-bezier(.16,1,.3,1) both }
+    @keyframes fade { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:none } }
+    @media (max-width:1000px) { .grid-4{grid-template-columns:repeat(2,1fr)} .stability{grid-template-columns:1fr} .motif{opacity:.45} }
+    @media (max-width:650px) { .wrap{padding-left:14px;padding-right:14px} .hero{padding-top:36px} .grid-4,.grid-2{grid-template-columns:1fr} .chart-card{padding:18px} .chart{min-height:260px} .status{text-align:left} .motif{display:none} .nav-inner{padding-left:14px} }
+    @media print { .nav,.legend{display:none} body{background:#fff;color:#111} body::before,body::after{display:none} .card{break-inside:avoid;background:#fff;border-color:#bbb} .axis,.section-head p,.card-head p,.kpi-desc,.modality .label,footer{fill:#555;color:#555} }
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="Navegação do dashboard">
+    <div class="nav-inner">
+      <div class="brand"><span class="brand-mark"></span>PSG · IA</div>
+      <a href="#kpis">Indicadores</a><a href="#comparacao">Comparação</a><a href="#radar">Perfil</a>
+      <a href="#modalidades">Modalidades</a><a href="#fusao">Fusão</a><a href="#swin-historico">Swin Histórico</a>
+      <a href="#rnc-vs-transformer">RNC vs Transformer</a><a href="#estabilidade">Estabilidade</a>
+      <a href="#achados">Achados</a><a href="#proxima-etapa">Próxima Etapa</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <header class="hero">
+      <div class="motif" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <div class="eyebrow">Laboratório de IA · Reprodução Assistida</div>
+        <h1>Predição de Sucesso Gestacional</h1>
+        <p>Comparação de Arquiteturas de Deep Learning em Imagens de Blastocistos</p>
+        <div class="chips">
+          <span class="chip"><span class="dot" style="color:var(--cyan)"></span>Development Cohort · n = 693</span>
+          <span class="chip"><span class="dot" style="color:var(--blue)"></span>5-Fold Cross-Validation</span>
+          <span class="chip"><span class="dot" style="color:var(--purple)"></span>Blind Hold-out preservado</span>
+        </div>
+      </div>
+      <div class="status">
+        <div class="status-label">Status do Experimento</div>
+        <span class="pill"><span class="dot"></span>Desenvolvimento</span>
+      </div>
+    </header>
+
+    <section id="kpis">
+      <div class="section-head"><div><div class="eyebrow">Visão Geral</div><h2>Indicadores-Chave</h2><p>Resultados que resumem o estado atual do projeto, distinguindo o melhor pipeline histórico do benchmark controlado.</p></div></div>
+      <div class="grid grid-4">
+        <article class="card kpi fade" style="--accent:var(--purple)"><div class="kpi-label">Melhor AUC do Projeto</div><div class="kpi-value">0.6508</div><div class="kpi-desc">Swin Transformer — Fusão Multimodal V4A</div><span class="badge">Historical Best</span></article>
+        <article class="card kpi fade" style="--accent:var(--teal)"><div class="kpi-label">Melhor Modalidade Isolada — Histórico</div><div class="kpi-value">0.6204</div><div class="kpi-desc">Swin Transformer — Blastocele</div></article>
+        <article class="card kpi fade" style="--accent:var(--cyan)"><div class="kpi-label">Melhor AUC no Benchmark Controlado</div><div class="kpi-value">0.5921</div><div class="kpi-desc">Swin-Tiny — Blastocele</div></article>
+        <article class="card kpi fade" style="--accent:var(--blue)"><div class="kpi-label">Melhor Fusão entre as RNCs</div><div class="kpi-value">0.5868</div><div class="kpi-desc">EfficientNetV2-S — Rank Fusion</div></article>
+      </div>
+    </section>
+
+    <section id="comparacao" class="card chart-card fade">
+      <div class="card-head"><div><h3>Desempenho por Modalidade — Benchmark Controlado</h3><p>Mesmo conjunto de dados, mesmos folds, mesma receita experimental</p></div><span class="tag" style="--tag:var(--blue)">Benchmark Controlado</span></div>
+      <div class="legend" data-legend="architectures"></div>
+      <div id="benchmark-chart" class="chart" role="img" aria-label="Gráfico de barras do desempenho por modalidade"></div>
+      <p class="note">ⓘ Eixo iniciado em 0,50 para evidenciar diferenças entre arquiteturas. O ponto acima da barra indica o melhor resultado de cada modalidade.</p>
+    </section>
+
+    <section id="radar" class="card chart-card fade">
+      <div class="card-head"><div><h3>Perfil de Desempenho das Arquiteturas</h3><p>Original, Blastocele, Trofectoderme, MCI e Fusão Multimodal — benchmark controlado</p></div><span class="tag" style="--tag:var(--blue)">Benchmark Controlado</span></div>
+      <div class="legend" data-legend="architectures"></div>
+      <div id="radar-chart" class="chart" role="img" aria-label="Gráfico radar do perfil das arquiteturas"></div>
+    </section>
+
+    <section id="modalidades">
+      <div class="section-head"><div><h2>Melhor Modelo por Modalidade</h2><p>Arquitetura vencedora em cada representação de imagem, no benchmark controlado.</p></div><span class="tag" style="--tag:var(--blue)">Benchmark Controlado</span></div>
+      <div class="grid grid-4">
+        <article class="card modality" style="--accent:var(--purple)"><div class="code">Original</div><div class="label">Imagem Completa</div><div class="arch">DenseNet121</div><div class="value">0.5650</div></article>
+        <article class="card modality" style="--accent:var(--teal)"><div class="code">BL</div><div class="label">Blastocele</div><div class="arch">Swin-Tiny</div><div class="value">0.5921</div></article>
+        <article class="card modality" style="--accent:var(--cyan)"><div class="code">TF</div><div class="label">Trofectoderme</div><div class="arch">EfficientNetV2-S</div><div class="value">0.5557</div></article>
+        <article class="card modality" style="--accent:var(--cyan)"><div class="code">MCI</div><div class="label">Massa Celular Interna</div><div class="arch">EfficientNetV2-S</div><div class="value">0.5320</div></article>
+      </div>
+      <div class="grid grid-2 callouts">
+        <div class="callout" style="--accent:var(--dim)">Não foi observada dominância de uma única arquitetura em todas as modalidades.</div>
+        <div class="callout" style="--accent:var(--teal)">Swin-Tiny apresentou vantagem específica e consistente na representação da blastocele.</div>
+      </div>
+    </section>
+
+    <section id="fusao" class="card chart-card fade">
+      <div class="card-head"><div><h3>Fusão Multimodal — Benchmark Controlado</h3><p>Comparação entre estratégias de fusão Mean e Rank, por arquitetura</p></div><span class="tag" style="--tag:var(--blue)">Benchmark Controlado</span></div>
+      <div class="legend" data-legend="fusion"></div>
+      <div id="fusion-chart" class="chart" role="img" aria-label="Gráfico de barras das estratégias de fusão"></div>
+      <div class="grid grid-2 callouts"><div class="callout" style="--accent:var(--blue)">Melhor Mean Fusion: <strong>DenseNet121</strong> — AUC 0.5838</div><div class="callout" style="--accent:var(--cyan)">Melhor Rank Fusion: <strong>EfficientNetV2-S</strong> — AUC 0.5868</div></div>
+    </section>
+
+    <section id="swin-historico" class="card chart-card fade">
+      <div class="card-head"><div><h3>Melhor Desempenho Obtido com Swin Transformer</h3><p>Resultado otimizado obtido durante o desenvolvimento do projeto</p></div><span class="tag" style="--tag:var(--purple)">Pipeline Otimizado — Histórico</span></div>
+      <div id="historical-chart" class="chart" role="img" aria-label="Gráfico do desempenho histórico da Swin Transformer"></div>
+      <p class="note">ⓘ Estes resultados vêm de um pipeline histórico otimizado e não seguem a mesma receita fixa do benchmark controlado.</p>
+    </section>
+
+    <section id="rnc-vs-transformer" class="card chart-card fade">
+      <div class="card-head"><div><h3>RNC vs Transformer — Desempenho Multimodal</h3><p>Painel conceitual comparando o melhor resultado de fusão entre RNCs, Swin-Tiny e o pipeline histórico</p></div><span class="tag" style="--tag:var(--cyan)">Comparação Conceitual</span></div>
+      <div class="compare-row" style="--accent:var(--cyan)"><div class="compare-label"><div><strong>Melhor RNC — Fusão Controlada</strong><small>EfficientNetV2-S · Rank Fusion</small></div><div class="compare-value">0.5868</div></div><div class="track"><div class="fill" style="width:48.22%"></div></div></div>
+      <div class="compare-row" style="--accent:var(--teal)"><div class="compare-label"><div><strong>Swin-Tiny — Fusão Controlada</strong><small>Rank Fusion</small></div><div class="compare-value">0.5837</div></div><div class="track"><div class="fill" style="width:46.52%"></div></div></div>
+      <div class="compare-row" style="--accent:var(--purple)"><div class="compare-label"><div><strong>Swin Otimizada — Histórico</strong><small>Fusão V4A · Pipeline otimizado</small></div><div class="compare-value">0.6508</div></div><div class="track"><div class="fill" style="width:83.80%"></div></div></div>
+      <div class="grid grid-2 callouts"><div class="callout" style="--accent:var(--blue)">Em condições controladas, RNCs e Swin-Tiny apresentaram desempenho multimodal semelhante.</div><div class="callout" style="--accent:var(--purple)">O melhor pipeline histórico do projeto foi obtido com Swin Transformer e estratégia de fusão otimizada.</div></div>
+    </section>
+
+    <section id="estabilidade" class="card chart-card fade">
+      <div class="card-head"><div><h3>Estabilidade da Swin-Tiny na Blastocele</h3><p>Desempenho por fold — benchmark controlado</p></div><span class="tag" style="--tag:var(--blue)">Benchmark Controlado</span></div>
+      <div class="stability"><div id="folds-chart" class="chart" role="img" aria-label="Gráfico de desempenho por fold"></div><aside class="card stats"><div><small>AUC OOF (5-fold)</small><div class="big">0.5921</div></div><div class="stats-pair"><div><small>Média dos folds</small><span>0.5966</span></div><div><small>Desvio-padrão</small><span>0.0144</span></div></div><p>A modalidade BL apresentou o desempenho mais consistente da Swin-Tiny.</p></aside></div>
+    </section>
+
+    <section id="achados">
+      <div class="section-head"><div><h2>Principais Achados</h2><p>Síntese dos resultados observados entre o benchmark controlado e o pipeline histórico.</p></div></div>
+      <div class="grid grid-2">
+        <article class="card insight" style="--accent:var(--teal)">Swin-Tiny apresentou o melhor desempenho controlado para a modalidade blastocele.</article>
+        <article class="card insight" style="--accent:var(--purple)">DenseNet121 apresentou o melhor desempenho para a imagem completa do blastocisto.</article>
+        <article class="card insight" style="--accent:var(--blue)">RNCs e Swin-Tiny apresentaram desempenho semelhante na fusão multimodal simples.</article>
+        <article class="card insight" style="--accent:var(--cyan)">O melhor desempenho histórico do projeto foi obtido com Swin Transformer e fusão multimodal otimizada: AUC = 0,6508.</article>
+        <article class="card insight" style="--accent:var(--green)">Os resultados sugerem complementaridade entre diferentes arquiteturas e modalidades de imagem.</article>
+      </div>
+    </section>
+
+    <section id="proxima-etapa">
+      <div class="section-head"><div><h2>Próxima Etapa</h2><p>Objetivo: avaliar como o aumento do número de embriões influencia o desempenho e a estabilidade das arquiteturas.</p></div></div>
+      <div class="card timeline fade">
+        <div class="step"><span class="step-marker"></span><div><strong>Banco Atual</strong><span>693 casos de desenvolvimento</span></div></div>
+        <div class="step"><span class="step-marker"></span><div><strong>Ampliação da Base</strong><span>Incorporação de novos casos ao conjunto de desenvolvimento</span></div></div>
+        <div class="step"><span class="step-marker"></span><div><strong>Repetição do Benchmark</strong><span>Nova rodada controlada, mesma receita experimental</span></div></div>
+        <div class="step"><span class="step-marker"></span><div><strong>Curva de Aprendizado</strong><span>Avaliação do ganho de desempenho por volume de dados</span></div></div>
+        <div class="step"><span class="step-marker"></span><div><strong>Seleção da Arquitetura Final</strong><span>Definição do pipeline para a etapa de validação</span></div></div>
+      </div>
+    </section>
+
+    <footer>Predição de Sucesso Gestacional · Deep Learning aplicado à Reprodução Assistida<small>Resultados apresentados sobre a coorte de desenvolvimento. Blind hold-out não utilizado.</small></footer>
+  </main>
+  <div id="tooltip" class="tooltip"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const colors = { cyan:"#22d3ee", blue:"#3b82f6", purple:"#8b5cf6", teal:"#2dd4bf", yellow:"#f59e0b", dim:"#94a3b8", border:"#1f2a3a", card:"#101826" };
+      const archs = ["EfficientNetV2-S","ConvNeXt-Tiny","DenseNet121","Swin-Tiny"];
+      const archColors = {"EfficientNetV2-S":colors.cyan,"ConvNeXt-Tiny":colors.blue,"DenseNet121":colors.purple,"Swin-Tiny":colors.teal};
+      const benchmark = [
+        {label:"Original","EfficientNetV2-S":.554182,"ConvNeXt-Tiny":.553406,"DenseNet121":.564967,"Swin-Tiny":.534291},
+        {label:"BL","EfficientNetV2-S":.561440,"ConvNeXt-Tiny":.563987,"DenseNet121":.560110,"Swin-Tiny":.592079},
+        {label:"TF","EfficientNetV2-S":.555720,"ConvNeXt-Tiny":.541157,"DenseNet121":.555595,"Swin-Tiny":.539377},
+        {label:"MCI","EfficientNetV2-S":.531994,"ConvNeXt-Tiny":.529592,"DenseNet121":.514829,"Swin-Tiny":.528191}
+      ];
+      const radar = [
+        {label:"Original","EfficientNetV2-S":.554182,"ConvNeXt-Tiny":.553406,"DenseNet121":.564967,"Swin-Tiny":.534291},
+        {label:"Blastocele","EfficientNetV2-S":.561440,"ConvNeXt-Tiny":.563987,"DenseNet121":.560110,"Swin-Tiny":.592079},
+        {label:"Trofectoderme","EfficientNetV2-S":.555720,"ConvNeXt-Tiny":.541157,"DenseNet121":.555595,"Swin-Tiny":.539377},
+        {label:"MCI","EfficientNetV2-S":.531994,"ConvNeXt-Tiny":.529592,"DenseNet121":.514829,"Swin-Tiny":.528191},
+        {label:"Fusão","EfficientNetV2-S":.586801,"ConvNeXt-Tiny":.579405,"DenseNet121":.583761,"Swin-Tiny":.583732}
+      ];
+      const fusion = [
+        {label:"EfficientNetV2-S",Mean:.578191,Rank:.586801},{label:"ConvNeXt-Tiny",Mean:.571079,Rank:.579405},
+        {label:"DenseNet121",Mean:.583761,Rank:.580626},{label:"Swin-Tiny",Mean:.581581,Rank:.583732}
+      ];
+      const historical = [
+        {label:"Original",value:.594480},{label:"Blastocele",value:.620354},{label:"Trofectoderme",value:.586159},
+        {label:"MCI",value:.565888},{label:"Fusão V2B",value:.650329},{label:"Fusão V4A",value:.650846}
+      ];
+      const folds = [{label:"Fold 1",value:.612873},{label:"Fold 2",value:.592247},{label:"Fold 3",value:.602405},{label:"Fold 4",value:.604478},{label:"Fold 5",value:.570843}];
+      const activeArch = Object.fromEntries(archs.map(x=>[x,true]));
+      const activeFusion = {Mean:true,Rank:true};
+      const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const f4 = n => Number(n).toFixed(4);
+      const tooltip = document.getElementById("tooltip");
+
+      function bindTips(root) {
+        root.querySelectorAll("[data-tip]").forEach(el => {
+          el.addEventListener("pointerenter", e => { tooltip.innerHTML=el.dataset.tip; tooltip.style.display="block"; moveTip(e); });
+          el.addEventListener("pointermove", moveTip);
+          el.addEventListener("pointerleave", () => tooltip.style.display="none");
+        });
+      }
+      function moveTip(e) { tooltip.style.left=Math.min(e.clientX+14,window.innerWidth-275)+"px"; tooltip.style.top=Math.max(8,e.clientY-48)+"px"; }
+
+      function legend(kind, items, active, onChange) {
+        document.querySelectorAll(`[data-legend="${kind}"]`).forEach(root => {
+          root.innerHTML=items.map(i=>`<button type="button" data-key="${esc(i.key)}" class="${active[i.key]?"":"off"}" style="--color:${i.color}"><span class="dot" style="background:${i.color}"></span>${esc(i.label)}</button>`).join("");
+          root.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{ active[btn.dataset.key]=!active[btn.dataset.key]; onChange(); });
+        });
+      }
+
+      function groupedBars(rootId,data,series,active,domain) {
+        const root=document.getElementById(rootId), W=1000,H=340,m={l:58,r:18,t:24,b:54}, iw=W-m.l-m.r,ih=H-m.t-m.b;
+        const shown=series.filter(s=>active[s.key]);
+        const y=v=>m.t+(domain[1]-v)/(domain[1]-domain[0])*ih;
+        let out=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+        for(let i=0;i<=5;i++){const v=domain[0]+(domain[1]-domain[0])*i/5,yy=y(v);out+=`<line class="gridline" x1="${m.l}" y1="${yy}" x2="${W-m.r}" y2="${yy}"/><text class="axis" text-anchor="end" x="${m.l-10}" y="${yy+4}">${v.toFixed(2)}</text>`;}
+        const groupW=iw/data.length, maxGroup=groupW*.68, bw=shown.length?Math.min(46,maxGroup/shown.length):0;
+        data.forEach((row,i)=>{const cx=m.l+groupW*(i+.5);out+=`<text class="axis" text-anchor="middle" x="${cx}" y="${H-19}">${esc(row.label)}</text>`;shown.forEach((s,j)=>{const xx=cx-bw*shown.length/2+j*bw+2,yy=y(row[s.key]),hh=y(domain[0])-yy,w=Math.max(2,bw-4);const vals=shown.map(z=>row[z.key]),winner=row[s.key]===Math.max(...vals);out+=`<rect x="${xx}" y="${yy}" width="${w}" height="${hh}" rx="4" fill="${s.color}" data-tip="<strong>${esc(row.label)}</strong><br>${esc(s.label)}: ${f4(row[s.key])}"/>`;if(winner&&rootId==="benchmark-chart")out+=`<circle cx="${xx+w/2}" cy="${yy-9}" r="4" fill="${s.color}"/><circle cx="${xx+w/2}" cy="${yy-9}" r="8" fill="none" stroke="${s.color}" opacity=".4"/>`;});});
+        out+="</svg>";root.innerHTML=out;bindTips(root);
+      }
+
+      function radarChart() {
+        const root=document.getElementById("radar-chart"),W=1000,H=400,cx=500,cy=202,R=142,min=.50,max=.61;
+        const point=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/radar.length;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
+        let out=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+        [.25,.5,.75,1].forEach(k=>{out+=`<polygon points="${radar.map((_,i)=>point(i,R*k).join(",")).join(" ")}" fill="none" stroke="${colors.border}"/>`;});
+        radar.forEach((d,i)=>{const p=point(i,R),lp=point(i,R+28);out+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="${colors.border}"/><text class="axis" text-anchor="middle" x="${lp[0]}" y="${lp[1]+4}">${esc(d.label)}</text>`;});
+        archs.filter(a=>activeArch[a]).forEach(a=>{const pts=radar.map((d,i)=>point(i,R*Math.max(0,(d[a]-min)/(max-min))));out+=`<polygon points="${pts.map(p=>p.join(",")).join(" ")}" fill="${archColors[a]}" fill-opacity=".09" stroke="${archColors[a]}" stroke-width="2"/>`;pts.forEach((p,i)=>out+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${archColors[a]}" data-tip="<strong>${esc(radar[i].label)}</strong><br>${esc(a)}: ${f4(radar[i][a])}"/>`);});
+        out+="</svg>";root.innerHTML=out;bindTips(root);
+      }
+
+      function simpleBars() {
+        const root=document.getElementById("historical-chart"),W=1000,H=340,m={l:58,r:18,t:32,b:58},iw=W-m.l-m.r,ih=H-m.t-m.b,min=.50,max=.68,y=v=>m.t+(max-v)/(max-min)*ih;
+        let out=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+        for(let i=0;i<=6;i++){const v=min+(max-min)*i/6,yy=y(v);out+=`<line class="gridline" x1="${m.l}" y1="${yy}" x2="${W-m.r}" y2="${yy}"/><text class="axis" text-anchor="end" x="${m.l-10}" y="${yy+4}">${v.toFixed(2)}</text>`;}
+        const target=y(.65);out+=`<line x1="${m.l}" y1="${target}" x2="${W-m.r}" y2="${target}" stroke="${colors.yellow}" stroke-dasharray="5 5"/><text x="${W-m.r-3}" y="${target-6}" text-anchor="end" fill="${colors.yellow}" font-size="11">Meta 0,65</text>`;
+        const gw=iw/historical.length,bw=Math.min(64,gw*.52);historical.forEach((d,i)=>{const x=m.l+gw*(i+.5)-bw/2,yy=y(d.value),fill=d.label==="Fusão V4A"?colors.cyan:d.label==="Fusão V2B"?colors.purple:"#3b4b63";out+=`<rect x="${x}" y="${yy}" width="${bw}" height="${y(min)-yy}" rx="4" fill="${fill}" data-tip="<strong>${esc(d.label)}</strong><br>AUC: ${f4(d.value)}"/><text class="axis" text-anchor="middle" x="${x+bw/2}" y="${yy-8}">${f4(d.value)}</text><text class="axis" text-anchor="middle" x="${x+bw/2}" y="${H-20}">${esc(d.label)}</text>`;});out+="</svg>";root.innerHTML=out;bindTips(root);
+      }
+
+      function lineChart() {
+        const root=document.getElementById("folds-chart"),W=760,H=300,m={l:52,r:20,t:30,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b,min=.55,max=.63,y=v=>m.t+(max-v)/(max-min)*ih,x=i=>m.l+iw*i/(folds.length-1);
+        let out=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+        for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,yy=y(v);out+=`<line class="gridline" x1="${m.l}" y1="${yy}" x2="${W-m.r}" y2="${yy}"/><text class="axis" text-anchor="end" x="${m.l-9}" y="${yy+4}">${v.toFixed(2)}</text>`;}
+        const mean=y(.596569);out+=`<line x1="${m.l}" y1="${mean}" x2="${W-m.r}" y2="${mean}" stroke="${colors.dim}" stroke-dasharray="5 5"/><text class="axis" text-anchor="end" x="${W-m.r}" y="${mean-7}">Média 0.5966</text><polyline fill="none" stroke="${colors.teal}" stroke-width="3" points="${folds.map((d,i)=>`${x(i)},${y(d.value)}`).join(" ")}"/>`;
+        folds.forEach((d,i)=>{const xx=x(i),yy=y(d.value);out+=`<circle cx="${xx}" cy="${yy}" r="5" fill="${colors.teal}" data-tip="<strong>${esc(d.label)}</strong><br>AUC: ${f4(d.value)}"/><text class="axis" text-anchor="middle" x="${xx}" y="${yy-12}">${f4(d.value)}</text><text class="axis" text-anchor="middle" x="${xx}" y="${H-16}">${esc(d.label)}</text>`;});out+="</svg>";root.innerHTML=out;bindTips(root);
+      }
+
+      function renderArch() {
+        const items=archs.map(a=>({key:a,label:a,color:archColors[a]}));
+        legend("architectures",items,activeArch,renderArch);
+        groupedBars("benchmark-chart",benchmark,items,activeArch,[.50,.61]);
+        radarChart();
+      }
+      function renderFusion() {
+        const items=[{key:"Mean",label:"Mean Fusion",color:colors.blue},{key:"Rank",label:"Rank Fusion",color:colors.cyan}];
+        legend("fusion",items,activeFusion,renderFusion);
+        groupedBars("fusion-chart",fusion,items,activeFusion,[.55,.60]);
+      }
+      renderArch(); renderFusion(); simpleBars(); lineChart();
+    })();
+  </script>
+</body>
+</html>
